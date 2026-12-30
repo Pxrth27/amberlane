@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amberlane | 2 and 3 BHK homes, penthouses and shops</title>
+<meta name="description" content="Amberlane: 65 two and three bedroom homes and penthouses above 36 shops, in two towers on a city corner. Explore every floor in 3D.">
+<meta name="theme-color" content="#0e1736">
+<meta property="og:title" content="Amberlane | One of these lights is yours">
+<meta property="og:description" content="Walk through every floor of Amberlane in 3D.">
+<meta property="og:image" content="/images/share.jpg">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/amberlane-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Amberlane">
+<meta name="format-detection" content="telephone=no">
+</head>
+<body class="is-loading">
+<a class="skip" href="#homes">Skip to the homes</a>
+<div class="load" id="load" role="progressbar" aria-label="Loading Amberlane" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg><div></div></div>
+<div class="sky" aria-hidden="true"><i class="stars"></i></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Amberlane, back to the top"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg><b>Amberlane</b></a>
+  <nav id="nav" aria-label="Sections"><a href="#homes" data-nav="homes">Floors</a><a href="#interiors" data-nav="interiors">Interiors</a><a href="#shops" data-nav="shops">Shops</a><a href="#shared" data-nav="shared">Amenities</a><a href="#finder" data-nav="finder">Find a home</a><a href="#location" data-nav="location">Location</a></nav>
+  <div class="bar-r"><button class="bar-s" data-saved hidden aria-label="Your list"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17S2.500 12.500 2.500 7.300A3.800 3.800 0 0 1 10 6a3.800 3.800 0 0 1 7.500 1.300C17.500 12.500 10 17 10 17z"/></svg><b>0</b></button><a class="bar-c" href="tel:+910000000000" aria-label="Call the site office"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5 8 6 6.500 8.200c1 2.300 3 4.300 5.300 5.300L14 12l3.500 3c-.5 1.700-2 2.700-3.700 2.400C8 16.500 3.500 12 2.600 6.200 2.300 4.500 3.300 3 5 2.500z"/></svg></a><button class="key-go" data-visit>Book a visit</button><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><i></i><i></i></button></div>
+</header>
+
+<main>
+  <section id="top" class="scene night" aria-labelledby="t"><div class="pin">
+    <div class="say">
+      <h1 id="t">One of these lights is yours</h1>
+      <p>2 and 3 BHK homes, penthouses and shops on a bright city corner.</p>
+      <div class="acts"><button class="key-go big" data-visit>Book a visit</button><button class="btn lamp" data-w="A-501">Walk inside a home</button></div>
+    </div>
+    <form class="search" id="search" aria-label="Find a home">
+      <label><span>Looking for</span><select name="type"><option value="">Every home</option><option value="2 BHK">2 BHK</option><option value="3 BHK">3 BHK</option><option value="Penthouse">Penthouse</option><option value="Shop">Shop</option></select></label>
+      <label><span>Floor</span><select name="floor"><option value="">Any floor</option><option value="1">Floors 1 to 3</option><option value="4">Floors 4 to 6</option><option value="7">Floors 7 to 9</option></select></label>
+      <label><span>Sunlight</span><select name="sun"><option value="">Any time of day</option><option value="East">Morning sun</option><option value="West">Evening sun</option></select></label>
+      <button class="btn" type="submit"><b id="s-n">65 homes</b><span>Show them</span></button>
+    </form>
+  </div></section>
+
+  <section id="project" class="paper dark" aria-labelledby="h-pro">
+    <div class="pro">
+      <div class="pro-t"><h2 id="h-pro">Two towers where two roads meet</h2>
+        <p class="lead">Amberlane stands on the corner of two wide roads. Shops keep the street busy below. From the first floor up, it is all home.</p>
+        <ul class="count" id="count"></ul></div>
+      <figure><img src="/images/building.webp" alt="Tower A and Tower B of Amberlane seen from the corner" width="1110" height="1388" loading="lazy" decoding="async"><figcaption>Tower A in front, Tower B behind.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="homes" class="scene" aria-labelledby="fl-h"><div class="pin">
+    <div class="say big-n"><h2 id="fl-h">Floor <b id="fl-n">2</b></h2><p id="fl-sub"></p></div>
+    <div class="tray" id="home-tray">
+      <button class="t-pic" id="pic"><img alt=""></button>
+      <div class="t-d"><h3 id="fl-name" tabindex="-1">A-101</h3><p class="what" id="fl-what"></p><dl id="fl-spec"></dl></div>
+      <div class="t-p"><div class="lv" id="lv" role="group" aria-label="Floor"></div><div class="un" id="un-tabs" role="group" aria-label="Home"></div></div>
+      <div class="acts" id="fl-go"></div>
+    </div>
+    <div class="plan" hidden><button class="x" aria-label="Close the plan">&times;</button><svg id="plan" role="img" aria-label="Floor plan"></svg><p class="note">Room sizes are a guide. Tap another home to switch.</p></div>
+    <div class="pins" id="pins"></div>
+    <div class="room" id="card" role="dialog" aria-label="Room" hidden><img alt=""><button class="x" aria-label="Close">&times;</button><div><h3></h3><p></p><button class="btn" id="card-w">Walk into this room</button></div></div>
+  </div></section>
+
+  <section id="interiors" class="paper" aria-labelledby="h-int">
+    <div class="head"><h2 id="h-int">Look inside before you visit</h2><div class="seg" id="in-type" role="group" aria-label="Type of home"></div></div>
+    <div class="in-g">
+      <figure class="in-pic"><button id="in-w"><img alt="" width="1600" height="1000"><span class="btn"></span></button><figcaption><b></b><span></span></figcaption></figure>
+      <div class="in-side"><svg class="mm" id="in-plan" role="img"></svg><ul id="in-rooms"></ul></div>
+    </div>
+    <p class="note">Artist's impressions. Furniture and finishes are ideas. Room sizes are a guide.</p>
+  </section>
+
+  <section id="shops" class="scene" aria-labelledby="h-shop"><div class="pin">
+    <div class="say big-n"><h2 id="h-shop">Shops on the street</h2><p id="sh-sub"></p></div>
+    <div class="tray shops"><div class="sh-r"></div><div class="t-p"><div class="seg" role="group" aria-label="Floor"><button data-lv="0" class="on" aria-pressed="true">Ground floor</button><button data-lv="1" aria-pressed="false">First floor</button></div><div class="sh-l" data-l="0"></div></div><div class="acts sh-a"></div></div>
+  </div></section>
+
+  <section id="shared" class="scene" aria-labelledby="h-am"><div class="pin">
+    <div class="say"><h2 id="h-am">Downstairs counts too</h2><p>The lawn, play area and gazebos sit behind the towers, away from the road.</p></div>
+  </div></section>
+  <section class="paper am" aria-label="Amenities"><ul id="am-list"></ul></section>
+
+  <section id="build" class="paper mist" aria-labelledby="h-b">
+    <div class="bld"><figure><img src="/images/shopfronts.webp" alt="Double-height shopfronts and planting at street level" width="1110" height="1388" loading="lazy" decoding="async"></figure>
+      <div><h2 id="h-b">How it is built</h2><dl id="spec"></dl></div></div>
+  </section>
+
+  <section id="terrace" class="scene night" aria-labelledby="h-ter"><div class="pin">
+    <div class="say"><h2 id="h-ter">A garden on the tenth floor</h2>
+    <p>Four duplex penthouses share the top of Tower A. Each has a double-height drawing room and its own garden terrace, 14 by 22 feet, open to the sky.</p>
+    <div class="acts"><button class="btn lamp" data-w="A-801">Walk inside A-801</button></div></div>
+  </div></section>
+
+  <section id="finder" class="scene night" aria-labelledby="h-fin"><div class="pin">
+    <div class="say big-n"><h2 id="h-fin">Which light is yours?</h2><p><span class="fi-n" role="status"></span><button class="fi-reset">Light them all</button></p></div>
+    <div class="tray dusk">
+      <div class="fi-home"></div>
+      <div class="t-p">
+        <div class="sw" role="group" aria-label="Type of home"><button data-k="3 BHK">3 BHK</button><button data-k="2 BHK">2 BHK</button><button data-k="Penthouse">Penthouse</button><button data-k="Shop">Shops</button></div>
+        <p class="fi-ask"><label><span class="vh">Floor</span><select><option value="">Any floor</option><option value="1">Floors 1 to 3</option><option value="4">Floors 4 to 6</option><option value="7">Floors 7 to 9</option></select></label><label><span class="vh">Sunlight</span><select><option value="">Any time of day</option><option value="East">Morning sun</option><option value="West">Evening sun</option></select></label></p>
+        <p class="fi-step"><button data-s="-1" aria-label="Previous match"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.500 4 6.500 10l6 6"/></svg></button><span></span><button data-s="1" aria-label="Next match"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.500 4l6 6-6 6"/></svg></button><button class="fi-all" aria-expanded="false" aria-controls="fi-nums">All numbers</button></p>
+      </div>
+      <div class="acts fi-a"></div>
+    </div>
+    <div class="fi-pop" id="fi-nums" hidden><button class="x" aria-label="Close the numbers">&times;</button>
+      <div class="fi-tt" role="group" aria-label="Tower"><button data-tw="A">Tower A</button><button data-tw="B">Tower B</button></div>
+      <div class="fi-towers" data-t="A"></div></div>
+  </div></section>
+
+  <section id="location" class="paper" aria-labelledby="h-loc">
+    <div class="loc-t"><h2 id="h-loc">On the corner of Amber Lane</h2><div><p class="lead">1 Amber Lane, corner of Lantern Road, Sample City 000000.</p><div class="acts"><button class="btn" data-visit>Ask for directions</button><a class="btn alt" href="tel:+910000000000">Call the site office</a></div></div></div>
+    <div class="map" id="map"></div>
+  </section>
+
+  <section id="visit" class="scene night" aria-labelledby="h-end"><div class="pin">
+    <div class="say"><h2 id="h-end">See you downstairs</h2>
+    <p>Come in the morning for the light, or in the evening for the terrace. We will show you round.</p>
+    <div class="acts"><button class="key-go big" data-visit>Book a visit</button><a class="btn lamp" href="tel:+910000000000">Call +91 00000 00000</a></div></div>
+    <footer><span>Amberlane</span><a href="mailto:hello@amberlane.example">hello@amberlane.example</a><button data-legal>Registration and disclaimer</button><a href="#top">Back to the top</a></footer>
+  </div></section>
+</main>
+<dialog class="sheet" id="visit-d" aria-labelledby="v-h">
+  <button class="x" aria-label="Close" data-close>&times;</button>
+  <h2 id="v-h">Book a visit</h2>
+  <div class="v-g">
+    <div><a class="btn" href="tel:+910000000000"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5 8 6 6.500 8.200c1 2.300 3 4.300 5.300 5.300L14 12l3.500 3c-.5 1.700-2 2.700-3.700 2.400C8 16.500 3.500 12 2.600 6.200 2.300 4.500 3.300 3 5 2.500z"/></svg>Call the site office</a><p class="body">Call the site office, or send the details here and your email app will open with the message ready to send.</p>
+      <p class="tel"><a href="tel:+910000000000">+91 00000 00000</a><a href="tel:+910000000001">+91 00000 00001</a><a href="tel:+910000000002">+91 00000 00002</a><a href="tel:+910000000003">+91 00000 00003</a><a href="mailto:hello@amberlane.example">hello@amberlane.example</a></p></div>
+    <form id="v-f" novalidate>
+      <label>Name<input name="name" autocomplete="name" required></label>
+      <label>Phone<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required></label>
+      <fieldset><legend>Interested in</legend><label><input type="radio" name="home" value="2 BHK" checked><span>2 BHK</span></label><label><input type="radio" name="home" value="3 BHK"><span>3 BHK</span></label><label><input type="radio" name="home" value="Penthouse"><span>Penthouse</span></label><label><input type="radio" name="home" value="Shop"><span>Shop</span></label></fieldset>
+      <p class="v-h" hidden><span></span><button type="button">Clear</button></p>
+      <label>Preferred day<input name="day" type="date"></label>
+      <p class="err" role="alert"></p>
+      <button class="key-go send" type="submit">Write the email</button>
+    </form>
+  </div>
+</dialog>
+<dialog class="sheet home-d" id="home-d" aria-label="Home details">
+  <button class="x" aria-label="Close" data-close>&times;</button>
+  <div class="hs"></div>
+</dialog>
+<dialog class="sheet" id="cmp-d" aria-labelledby="c-h">
+  <button class="x" aria-label="Close" data-close>&times;</button>
+  <h2 id="c-h">Your list</h2>
+  <p class="body cmp-e">Save a home and it will appear here.</p>
+  <div class="cmp"></div>
+  <p class="cmp-b"><button class="btn cmp-ask">Ask about these</button><button class="btn alt cmp-s">Share this list</button></p>
+</dialog>
+<dialog class="sheet small" id="legal-d" aria-labelledby="l-h">
+  <button class="x" aria-label="Close" data-close>&times;</button>
+  <h2 id="l-h">Registration and disclaimer</h2>
+  <p class="body">Registration number: 00/0000/000000 (sample).</p>
+  <p class="body">The name, address, phone numbers, email, map and registration number on this site are samples.</p>
+  <p class="body">This site is for illustration and is not a legal document or an offer. The 3D model and the images are artist's impressions. Designs, sizes and information may change.</p>
+</dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 32 32"><path fill="currentColor" d="M12.700 2h6.600L32 30h-6.500L16 9 6.500 30H0z"/><path fill="#eda13c" d="M12 21h8v9h-8z"/></symbol></svg>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

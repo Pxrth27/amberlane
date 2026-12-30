@@ -1,0 +1,17 @@
+# Installed and generated
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+.vercel/
+
+# Secrets
+.env
+.env.*
+
+# Local working files and earlier designs, not part of the website
+_work/
+before-after/
