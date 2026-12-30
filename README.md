@@ -29,6 +29,13 @@ The design and the research behind it are in `DESIGN.md`. Earlier designs are ke
     blender -b --factory-startup -P blender/closing.py -- <render folder> final
     python blender/stills.py <render folder>
 
+Phones and tablets get their own light copy of the building in `public/models/s/`, merged into few pieces so scrolling stays
+smooth. Make it again after any change to the 3D models or the soft shadows, or phones will keep showing the old building:
+
+    node blender/lite.mjs
+
+`src/layout.js` says how the modules make up the building and is shared by the page and that script. `src/surfaces.js` lists the surfaces.
+
 Light for the walk-in homes (20 to 30 minutes per home type):
 
     blender -b --factory-startup -P blender/walk.py -- <bake folder> U3 1536 2048 150     # then U2 and PH

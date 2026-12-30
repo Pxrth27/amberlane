@@ -2,13 +2,11 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Materials, U, depthFaded, depthLeaf } from './materials.js'
+import { Materials, U, depthFaded, depthLeaf, depthLite } from './materials.js'
+import { QA, QB, B, SRC, SLOTS, LIT, GROUP } from './layout.js'
+export { QA, QB, B }
 const { lerp, clamp, smoothstep, degToRad } = THREE.MathUtils
 const ease = t => t * t * (3 - 2 * t)
-// Homes around each tower: [mirror x, mirror y, y offset]. Order matches the numbering 1,2,3,4.
-export const QA = [[1, 1, 2.2], [-1, 1, 2.2], [-1, -1, -2.2], [1, -1, -2.2]]
-export const QB = [[1, 1, -9.75], [1, -1, 9.75], [-1, -1, 9.75], [-1, 1, -9.75]]
-export const B = { x: 3, z: -29.7 }
 
 /** Render one side of a cube map. */
 export function face(r, scene, cam, target, at, f) {
@@ -17,13 +15,13 @@ export function face(r, scene, cam, target, at, f) {
 }
 export class World {
   constructor(canvas, onProgress) {
-    this.canvas = canvas; this.U = U; this.small = innerWidth < 900; this.sunSteps = this.small ? 2 : 5 /* shadow positions an hour */
+    this.canvas = canvas; this.U = U; this.small = innerWidth < 900; this.lite = this.small || matchMedia('(pointer: coarse)').matches /* phones and tablets get the light model */; this.sunSteps = this.small ? 2 : 5 /* shadow positions an hour */
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
     r.setClearColor(0, 0); r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false
-    this.dpr = Math.min(devicePixelRatio, this.small ? 2 : 1.6); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 4000)
+    this.dpr = Math.min(devicePixelRatio, this.lite ? 1.5 : 1.6); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 1, 4000)
     this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(this.small ? 1536 : 3072); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .06; this.scene.add(this.sun, this.sun.target)
     this.hemi = new THREE.HemisphereLight('#dfe8f2', '#b9a58f', 1); this.fill = new THREE.DirectionalLight('#ffd9b8', .5); this.fill.position.set(-60, 30, 50); this.scene.add(this.hemi, this.fill)
-    this.manager = new THREE.LoadingManager(undefined, (u, n, t) => onProgress?.(n, t)); this.mats = new Materials(this.manager, Math.min(this.small ? 4 : 8, r.capabilities.getMaxAnisotropy()), this.small)
+    this.manager = new THREE.LoadingManager(undefined, (u, n, t) => onProgress?.(n, t)); this.mats = new Materials(this.manager, Math.min(this.small ? 4 : 8, r.capabilities.getMaxAnisotropy()), this.small || this.lite, this.lite)
     this.slots = {}; this.view = { x: 6, y: 15, z: 0, az: 40, el: -12, fov: 50, size: 52, ox: .13, oy: 0 }; this.hour = 9.5; this.sel = { on: 0, target: 0, level: 7, tower: 'A', unit: 0 }; this.hover = -1; this.hi = Array(12).fill(0); this.ptr = { x: 0, y: 0, sx: 0, sy: 0 }; this.spin = { v: 0, cur: 0 }; this.dirty = 8; this.cur = null
     this.env()
   }
@@ -34,10 +32,10 @@ export class World {
   }
   async load() {
     const gl = new GLTFLoader(this.manager).setMeshoptDecoder(MeshoptDecoder)
-    const j = n => fetch(`/data/${n}.json`).then(r => r.json())
-    const [h, s, t, dh, ds, dt, dp] = await Promise.all([gl.loadAsync('/models/homes.glb'), gl.loadAsync('/models/shell.glb'), gl.loadAsync('/models/site.glb'), j('homes'), j('shell'), j('site'), j('shops').catch(() => ({}))])
+    const j = n => fetch(`/data/${n}.json`).then(r => r.json()), data = [j('homes'), j('shell'), j('site'), j('shops').catch(() => ({}))]; this.parts = {}; this.src = SRC
+    if (this.lite) return this.loadLite(gl, data)
+    const [h, s, t, dh, ds, dt, dp] = await Promise.all([gl.loadAsync('/models/homes.glb'), gl.loadAsync('/models/shell.glb'), gl.loadAsync('/models/site.glb'), ...data])
     this.plans = { ...dh, ...ds, ...dp }; this.shops = dp; this.info = dt; this.L = dt.levels
-    this.parts = {}
     for (const g of [h, s, t]) this.unpack(g)
     const textures = new Promise(ok => { this.manager.onLoad = ok; setTimeout(ok, 9000) })
     { // Shop 105 has a solid side towards the passage: seen from the street as well as from inside
@@ -46,14 +44,31 @@ export class World {
     this.building(); this.grounds(); this.surroundings(); this.resize(); this.interiors = {}
     await textures; await this.warm()
   }
+  /** Phones: the building comes ready merged from blender/lite.mjs, so there is little to download, prepare and draw. */
+  async loadLite(gl, data) {
+    const [g, dh, ds, dt, dp] = await Promise.all([gl.loadAsync('/models/s/building.glb'), ...data]); this.plans = { ...dh, ...ds, ...dp }; this.shops = dp; this.info = dt; this.L = dt.levels
+    const textures = new Promise(ok => { this.manager.onLoad = ok; setTimeout(ok, 9000) }), leaf = {}, solid = depthLite(), LEAF = { foliage: 'sprig', bloom: 'sprig2' }; this.site = new THREE.Group(); this.city = new THREE.Group(); this.interiors = {}; g.scene.updateMatrixWorld(true)
+    for (const top of g.scene.children) top.traverse(o => {
+      if (!o.isMesh) return; const n = o.material.name, k = top.name, own = k === 'typ' || k === 'one', a = o.geometry.attributes, shut = n === 'glass' || n === 'railglass' || n === 'glow'
+      const mat = this.mats.get(n, own ? { lv: true, faded: true, lit: n === 'glow', ao: a.uv1 ? 'lite' : null, vc: !!a.color } : { ground: k === 'site' ? 'site' : 'city', vc: !!a.color }); let m
+      if (own) { const q = new THREE.InstancedBufferGeometry().copy(o.geometry), at = k === 'typ' ? [2, 3, 4, 5, 6, 7, 8] : [0]; q.instanceCount = at.length; q.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(at), 1)); m = new THREE.Mesh(q, mat); m.castShadow = m.receiveShadow = !shut; m.customDepthMaterial = LEAF[n] ? leaf[n] ||= depthLite(this.mats.map(LEAF[n])) : solid; if (n === 'glass' || n === 'railglass') m.renderOrder = 5; this.scene.add(m) }
+      else if (k === 'tree') { const t = dt.place.citytree, d = new THREE.Object3D(); m = new THREE.InstancedMesh(o.geometry, mat, t.length); t.forEach(([x, y, z, r, s], i) => { d.position.set(x, z, -y); d.rotation.y = r; d.scale.setScalar(s); d.updateMatrix(); m.setMatrixAt(i, d.matrix.multiply(o.matrixWorld)) }); m.receiveShadow = true; m.frustumCulled = false; this.city.add(m); return }
+      else { m = new THREE.Mesh(o.geometry, mat); m.receiveShadow = true; m.castShadow = k === 'site' ? !['asphalt', 'pavers', 'lawn'].includes(n) : n === 'city'; this[k].add(m) }
+      m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.frustumCulled = false
+    })
+    this.scene.add(this.city); this.lamps(this.site); this.resize(); await textures; await this.warm()
+  }
+  /** Phones fetch the furnished floors when one is opened. This only brings the file closer, without unpacking it. */
+  near() { if (this.lite && !this.close) { this.close = true; fetch('/models/s/rooms.glb', { priority: 'low' }).then(r => r.blob()).catch(() => {}) } }
   /** The furnished floors follow once the page is showing, or the moment a floor is opened. */
   furnish() {
+    if (this.lite) return this.rooms ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/s/rooms.glb').then(async g => { this.unpack(g); const { level, tower } = this.sel; for (const o of Object.values(this.interior(level, tower))) await this.r.compileAsync(o, this.cam, this.scene); this.furnished = true; this.dirty = 8 }).catch(e => { this.rooms = null; console.warn('rooms', e) })
     return this.rooms ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/rooms.glb').then(async g => { this.unpack(g); this.slot('A10x', this.src.A10, [10], ['furn', 'int']); this.slot('A9x', this.src.A9, [9], ['int']); const it = this.interior(7); for (const o of [...this.slots.A10x.meshes, ...this.slots.A9x.meshes, ...Object.values(it)]) await this.r.compileAsync(o, this.cam, this.scene); this.dirty = 8; this.prepare() }).catch(e => console.warn('rooms', e))
   }
   unpack(g) { g.scene.updateMatrixWorld(true); g.scene.children.forEach(o => { const list = []; o.traverse(m => m.isMesh && list.push({ mat: m.material.name.replace(/\.\d+$/, ''), geo: bake(m) })); this.parts[o.name] = list }) }
   /** The furniture of the two shop floors: fetched the first time one of them is opened. */
   shopFloors(l) {
-    const n = `G${l}x`; return (this.fitted ||= [])[l] ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/models/shops${l}.glb`).then(async g => { this.unpack(g); this.slot(n, this.src['G' + l], [l], ['furn']); for (const m of this.slots[n].meshes) await this.r.compileAsync(m, this.cam, this.scene); this.dirty = 8 }).catch(e => { this.fitted[l] = null; console.warn('shops', e) })
+    const n = `G${l}x`; return (this.fitted ||= [])[l] ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/models/${this.lite ? 's/' : ''}shops${l}.glb`).then(async g => { this.unpack(g); this.slot(n, this.src['G' + l], [l], ['furn']); for (const m of this.slots[n].meshes) await this.r.compileAsync(m, this.cam, this.scene); this.dirty = 8 }).catch(e => { this.fitted[l] = null; console.warn('shops', e) })
   }
   /** Draw everything once behind the loading screen, so nothing has to be prepared mid-scroll. */
   async warm() {
@@ -64,7 +79,7 @@ export class World {
   merge(src, part) {
     const by = {}
     for (const [i, [mod, sx, sz, x, z]] of src.entries()) for (const p of this.parts[`${mod}_${part}`] || []) {
-      const k = p.mat + '|' + (part === 'ext' || part === 'int' ? `${mod}_${part}` : ''); const g = p.geo.clone(); g.applyMatrix4(new THREE.Matrix4().makeScale(sx, 1, sz).setPosition(x, 0, z)); if (sx * sz < 0) flip(g); if (part === 'glow') g.setAttribute('aU', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(i), 1)); (by[k] ||= []).push(g)
+      const k = p.mat + '|' + (part === 'ext' || part === 'int' ? this.lite ? 'rooms' : `${mod}_${part}` : ''); const g = p.geo.clone(); g.applyMatrix4(new THREE.Matrix4().makeScale(sx, 1, sz).setPosition(x, 0, z)); if (sx * sz < 0) flip(g); if (part === 'glow') g.setAttribute('_u', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(i), 1)); (by[k] ||= []).push(g)
     }
     return Object.entries(by).map(([k, g]) => { const [mat, ao] = k.split('|'); return { mat, ao: ao || null, geo: g.length > 1 ? mergeGeometries(g) : g[0] } })
   }
@@ -81,17 +96,12 @@ export class World {
   }
   place(s, i, y, k = 1) { const a = s.M.array, o = i * 16; a.fill(0, o, o + 16); a[o] = a[o + 5] = a[o + 10] = k; a[o + 15] = 1; a[o + 13] = y; s.M.needsUpdate = true }
   building() {
-    const A = m => QA.map(([sx, sz, z]) => [m, sx, sz, 0, z]), Bq = (m, q = QB) => q.map(([sx, sz, z]) => [m, sx, sz, B.x, B.z + z]), ca = ['CA', 1, 1, 0, 0], cb = ['CB', 1, 1, B.x, B.z]
-    this.src = { Atyp: [...A('U3'), ca], Btyp: [...Bq('U2'), cb], A9: [...A('PL'), ca], A10: [...A('PU'), ca], B9: [...Bq('U2', QB.slice(2)), cb], G0: [['G', 1, 1, 0, 0]], G1: [['F1', 1, 1, 0, 0]], A1: [['U3', -1, -1, 0, -2.2], ca], B1: [...Bq('U2', QB.slice(2)), cb], A0: [ca], B0: [cb] }
-    const typ = [2, 3, 4, 5, 6, 7, 8]
-    this.slot('Atyp', this.src.Atyp, typ, ['ext', 'leaf', 'glass', 'glow']); this.slot('Btyp', this.src.Btyp, typ, ['ext', 'leaf', 'glass', 'glow'])
-    for (const [n, l] of [['A9', 9], ['A10', 10], ['B9', 9], ['G0', 0], ['G1', 1], ['A1', 1], ['B1', 1], ['A0', 0], ['B0', 0]]) this.slot(n, this.src[n], [l], ['ext', 'leaf', 'glass', 'glow'])
-    this.slot('G2', [['T2', 1, 1, 0, 0]], [2], ['ext', 'furn', 'leaf']); this.slot('A11', [['RA', 1, 1, 0, 0]], [11], ['ext']); this.slot('B9r', [['RB1', 1, 1, B.x, B.z]], [9], ['ext', 'furn', 'leaf']); this.slot('B10', [['RB2', 1, 1, B.x, B.z]], [10], ['ext'])
+    for (const s of SLOTS) this.slot(...s)
   }
   /** Decide home by home which windows are lit. how(tower, unit, level) gives 0 dark, 1 lit, 2 chosen; shops ask with tower 'S'. */
   lights(how) {
-    const who = { Atyp: ['A', 0, 1, 2, 3], Btyp: ['B', 0, 1, 2, 3], A9: ['A', 0, 1, 2, 3], A10: ['A', 0, 1, 2, 3], B9: ['B', 2, 3], A1: ['A', 2], B1: ['B', 2, 3], G0: ['S', 0], G1: ['S', 0] }
-    for (const [n, [tw, ...units]] of Object.entries(who)) { const sl = this.slots[n]; sl.levels.forEach((l, i) => units.forEach((u, k) => { sl.lit.array[i * 4 + k] = how(tw, u, l) })); sl.lit.needsUpdate = true }
+    if (this.lite) { for (const [n, , levels] of SLOTS) if (LIT[n]) { const [tw, ...units] = LIT[n]; for (const l of levels) units.forEach((u, k) => { U.lits.value[(GROUP[n[0]] + l) * 4 + k] = how(tw, u, l) }) } this.dirty = 8; return }
+    for (const [n, [tw, ...units]] of Object.entries(LIT)) { const sl = this.slots[n]; sl.levels.forEach((l, i) => units.forEach((u, k) => { sl.lit.array[i * 4 + k] = how(tw, u, l) })); sl.lit.needsUpdate = true }
     this.dirty = 8
   }
   scatter(name, list, opt = {}, k = 1) {
@@ -106,7 +116,10 @@ export class World {
     const g = this.site = new THREE.Group(), P = this.info.place, o = { ground: 'site' }
     for (const { mat, geo } of this.parts.SITE) { const m = new THREE.Mesh(geo, this.mats.get(mat, o)); m.receiveShadow = true; m.castShadow = mat !== 'asphalt' && mat !== 'pavers' && mat !== 'lawn'; g.add(m) }
     for (const n of ['tierA', 'tierB', 'round', 'shrub', 'bloom', 'carwhite', 'carsilver', 'cardark', 'suv']) this.scatter(n, P[n], o).forEach(m => g.add(m))
-    // light the lamps throw on the ground after dark
+    this.lamps(g)
+  }
+  lamps(g) {
+    const P = this.info.place // light the lamps throw on the ground after dark
     if (P.pool?.length) {
       const pm = this.poolM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: U.dusk, site: U.site }, vertexShader: 'varying vec2 q; varying float w; attribute float aW; void main(){ q = uv * 2. - 1.; w = aW; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 q; varying float w; uniform float k, site; void main(){ float d = dot(q, q); float a = max(0., 1. - d); gl_FragColor = vec4(vec3(1., .62, .32) * a * a * w * k * max(0., 1. - site) * .55, 1.); }' })
       const geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(geo, pm, P.pool.length), d = new THREE.Object3D(); geo.setAttribute('aW', new THREE.InstancedBufferAttribute(new Float32Array(P.pool.map(p => p[4])), 1)); P.pool.forEach(([x, y, z, rad], i) => { d.position.set(x, z + .04 + (i % 5) * .002, -y); d.scale.set(rad, 1, rad); d.updateMatrix(); m.setMatrixAt(i, d.matrix) }); m.frustumCulled = false; m.renderOrder = 2; g.add(m)
@@ -120,13 +133,14 @@ export class World {
     this.scatter('round', this.info.place.citytree, o).forEach(m => { m.castShadow = !this.small; g.add(m) }); this.scene.add(g)
   }
   /** Furnished version of one level; built the first time it is opened. */
-  interior(level) {
-    const key = level === 0 ? '0' : level === 1 ? '1' : level < 9 ? 't' : String(level); if (this.interiors[key]) return this.interiors[key]
+  interior(level, only) {
+    const key = level === 0 ? '0' : level === 1 ? '1' : level < 9 ? 't' : String(level), have = this.interiors[key]; if (have && (!this.lite || have[only] || !have.B && !have.more)) return have
     const S = { 0: { A: [...this.src.G0, ...this.src.A0, ...this.src.B0] }, 1: { A: [...this.src.G1, ...this.src.A1, ...this.src.B1] }, t: { A: this.src.Atyp, B: this.src.Btyp }, 9: { A: this.src.A9, B: this.src.B9 }, 10: { A: this.src.A10 } }[key]
-    const out = {}
+    const out = have || {}
     for (const [tw, src] of Object.entries(S)) {
+      if (out[tw]) continue; if (this.lite && S.B && tw !== only) { Object.defineProperty(out, 'more', { value: true, configurable: true }); continue } // a phone shows one tower at a time
       const g = new THREE.Group()
-      for (const part of ['int', 'furn']) for (const { mat, ao, geo } of this.merge(src, part)) { const m = new THREE.Mesh(geo, this.mats.get(mat, { ao, vc: part === 'furn' })); m.castShadow = m.receiveShadow = true; g.add(m) }
+      for (const part of ['int', 'furn']) for (const { mat, ao, geo } of this.merge(src, part)) { const m = new THREE.Mesh(geo, this.mats.get(mat, { ao, vc: part === 'furn' || !!geo.attributes.color })); m.castShadow = m.receiveShadow = true; g.add(m) }
       g.visible = false; this.scene.add(g); out[tw] = g
     }
     return (this.interiors[key] = out)
@@ -164,10 +178,11 @@ export class World {
       const gap = above ? 1 + (lv - S.level) * .16 : 0, y = this.L[l] + (above ? (6 + gap * 9) * e : 0)
       const f = above ? 1 - smoothstep(sel, .02, .55) : 1; this.place(sl, i, y, f <= 0 ? 0 : 1); sl.S.array[i * 2] = f; sl.S.array[i * 2 + 1] = this.hi[Math.min(10, Math.floor(l))]; sl.W.array[i * 2] = own ? 1 - smoothstep(sel, .05, .4) : f; sl.W.array[i * 2 + 1] = sl.S.array[i * 2 + 1]; sl.S.needsUpdate = sl.W.needsUpdate = true
     })
+    if (this.lite) { const V = U.lv.value; for (let l = 0; l < 12; l++) { const above = l > S.level, own = l === S.level, y = this.L[l] + (above ? (6 + (1 + (l - S.level) * .16) * 9) * e : 0), f = above ? 1 - smoothstep(sel, .02, .55) : 1; for (let g = 0; g < 48; g += 12) { const o = (g + l) * 4; V[o] = y; V[o + 1] = g === GROUP.X && own && S.on > .02 && this.furnished ? 0 : f; V[o + 2] = this.hi[Math.min(10, l)]; V[o + 3] = own ? 1 - smoothstep(sel, .05, .4) : f } } }
     for (const x of ['G0x', 'G1x']) { const sl = this.slots[x]; if (sl) for (const m of sl.meshes) m.visible = S.on > .02 && S.level === sl.levels[0] } // indoors, so only drawn when the floor is open
     for (const x of ['A10x', 'A9x']) { const sl = this.slots[x]; if (sl && S.on > .02 && sl.levels[0] === S.level) this.place(sl, 0, 0, 0) }
     for (const set of Object.values(this.interiors)) for (const g of Object.values(set)) g.visible = false
-    if (sel > .02 && this.slots.A9x) { for (const g of Object.values(this.interior(S.level))) { g.position.y = this.L[S.level]; g.visible = true } }
+    if (sel > .02 && (this.furnished || this.slots.A9x)) { for (const [t, g] of Object.entries(this.interior(S.level, S.tower))) { if (this.lite && t !== S.tower && S.level > 1) continue; g.position.y = this.L[S.level]; g.visible = true } }
     if (moving) this.dirty = 6
   }
   /** Light for one moment of the day, mixed from the hours in DAY. */
@@ -183,9 +198,14 @@ export class World {
     this.sun.color.set('#fff1dc').lerp(tmp.set('#ff9a5c'), dusk); this.sun.intensity = lerp(5.0, 1.9, dusk); this.hemi.color.set('#e8eff7').lerp(tmp.set('#8291b8'), dusk); this.hemi.groundColor.set('#c9b69f').lerp(tmp.set('#a8664a'), dusk); this.hemi.intensity = lerp(.62, .72, dusk); this.fill.intensity = lerp(.28, .42, dusk); this.fill.color.set('#ffe6cc').lerp(tmp.set('#ffb084'), dusk); this.scene.environmentIntensity = lerp(.48, .22, dusk); this.r.toneMappingExposure = lerp(1.62, 1.75, dusk)
   }
   /** Shadows are only drawn again when the sun, the floors or what stands around them change, not when the camera moves. */
-  shadowKey() { const p = this.sun.position, S = this.sel, h = this.interiors; return [p.x.toFixed(1), p.y.toFixed(1), this.R, S.on.toFixed(3), S.level, S.tower, this.city.visible, this.site.visible, !!this.slots.A9x, this.dirty > 6].join() }
+  shadowKey() { const p = this.sun.position, S = this.sel, h = this.interiors; return [p.x.toFixed(1), p.y.toFixed(1), this.R, S.on.toFixed(3), S.level, S.tower, this.city.visible, this.site.visible, !!this.slots.A9x, this.furnished, !this.lite && this.dirty > 6].join() }
   render() {
-    if (this.dirty <= 0) return false; this.dirty--; const sk = this.shadowKey(); if (sk !== this.sKey) { this.sKey = sk; this.r.shadowMap.needsUpdate = true } this.r.render(this.scene, this.cam); return true
+    if (this.dirty <= 0) return false; this.dirty--; const sk = this.shadowKey(); if (sk !== this.sKey) { this.sKey = sk; this.r.shadowMap.needsUpdate = true } this.r.render(this.scene, this.cam); this.pace(); return true
+  }
+  /** If this device cannot keep up, draw a little less sharp rather than less smoothly. */
+  pace() {
+    const t = performance.now(), d = t - (this.drawn || 0); this.drawn = t; if (d > 250 || t < (this.since ||= t + 4000)) { this.beat = null; return } // not while the page is still settling
+    const b = this.beat ||= { n: 0, slow: 0 }; if (d > (this.dpr > 1.2 ? 24 : 37)) b.slow++; if (++b.n < 40) return; const late = b.slow / b.n; this.beat = null; if (late > .5 && this.dpr > .9) { this.dpr = Math.max(.85, this.dpr - .25); this.resize() }
   }
   /** Photograph the surroundings from inside one home, for the view through its windows. One cube face per step, so it can be spread over frames. */
   /** While the visitor reads: get the shaders ready that later parts of the page and the view outside a window need, one at a time, so neither stalls. */
@@ -205,6 +225,7 @@ export class World {
     for (let f = 0; f < 6; f++) {
       const S = this.sel, was = [S.on, S.target, this.hover, U.pick.value]; S.on = S.target = 0; this.hover = -1; this.plain = dusk ? 1 : 0; this.update(0, 0); U.pick.value = 0
       U.dusk.value = dusk ? 1 : 0; U.city.value = 1; U.site.value = 0; U.real.value = 1; U.reach.value = 4000; U.dim.value = 0; U.haze.value.set(dusk ? '#4a3a3c' : '#cfdbe2'); this.city.visible = this.site.visible = true; this.contact.visible = false
+      if (this.lite) { const off = g => { for (let l = 0; l < 12; l++) U.lv.value[(g + l) * 4 + 1] = U.lv.value[(g + l) * 4 + 3] = 0 }; if (shop) Object.values(GROUP).forEach(off); else { off(GROUP[tower]); if (tower === 'A') off(GROUP.X); if (level === 1) for (const l of [1, 2]) U.lv.value[(GROUP.G + l) * 4 + 1] = U.lv.value[(GROUP.G + l) * 4 + 3] = 0 } }
       const seen = hid.map(m => m.visible); for (const m of hid) m.visible = false
       const sc = this.sun.shadow.camera; sc.left = sc.bottom = -70; sc.right = sc.top = 70; sc.near = 10; sc.far = 320; sc.updateProjectionMatrix(); this.R = 0
       const env = this.scene.environmentIntensity; if (dusk) this.scene.environmentIntensity = .12; if (!f) this.r.shadowMap.needsUpdate = true; face(this.r, this.scene, this.cube, cube, at, f); this.scene.environmentIntensity = env
@@ -234,7 +255,7 @@ const mixKey = (a, b, t) => { const o = {}; for (const n in a) o[n] = lerp(a[n],
 /** Expand quantised attributes to floats in world space so copies can be transformed and merged. */
 function bake(m) {
   const g = new THREE.BufferGeometry(), src = m.geometry
-  for (const n of ['position', 'normal', 'uv', 'uv1', 'color']) { const a = src.getAttribute(n); if (!a) continue; const k = n === 'color' ? 3 : a.itemSize, f = new Float32Array(a.count * k); for (let i = 0; i < a.count; i++) for (let c = 0; c < k; c++) f[i * k + c] = a.getComponent(i, c); g.setAttribute(n, new THREE.BufferAttribute(f, k)) }
+  for (const n of ['position', 'normal', 'uv', 'uv1', 'color', '_rm']) { const a = src.getAttribute(n); if (!a) continue; const k = n === 'color' ? 3 : a.itemSize, f = new Float32Array(a.count * k), d = a.isInterleavedBufferAttribute ? a.data.array : a.array, st = a.isInterleavedBufferAttribute ? a.data.stride : a.itemSize, o = a.offset || 0, u = a.normalized ? 1 / ({ Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[d.constructor.name] || 1) : 1; for (let i = 0; i < a.count; i++) for (let c = 0; c < k; c++) f[i * k + c] = Math.max(-1e9, d[i * st + o + c] * u); g.setAttribute(n, new THREE.BufferAttribute(f, k)) }
   if (src.index) g.setIndex(Array.from(src.index.array)); else g.setIndex([...Array(src.attributes.position.count).keys()]); g.applyMatrix4(m.matrixWorld); return g
 }
 function flip(g) { const i = g.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 2]; i[k + 2] = t } }
